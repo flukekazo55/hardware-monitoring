@@ -1,0 +1,162 @@
+<ng-container *ngIf="vm$ | async as vm">
+  <div class="page-canvas">
+
+    <!-- Page Header -->
+    <div class="page-header">
+      <div>
+        <h1 class="page-title">SYSTEM OVERVIEW</h1>
+        <p class="page-sub">Realtime hardware telemetry and thresholds</p>
+      </div>
+      <div class="uptime-badge">
+        <span class="uptime-label">System Uptime</span>
+        <span class="uptime-value">{{ formatUptime(vm.info?.uptimeSeconds) }}</span>
+      </div>
+    </div>
+
+    <p class="error-banner" *ngIf="vm.error">{{ vm.error }}</p>
+
+    <!-- Bento Grid -->
+    <div class="bento-grid">
+
+      <!-- CPU Card -->
+      <article class="glass-card cpu-card">
+        <div class="card-bg-icon">
+          <span class="material-symbols-outlined">memory</span>
+        </div>
+        <div class="card-inner">
+          <div class="card-top">
+            <div>
+              <p class="eyebrow">Processor Unit</p>
+              <h2 class="card-title">{{ vm.info?.cpu?.modelName || 'Unknown CPU' }}</h2>
+            </div>
+            <div class="big-metric" [ngClass]="getCpuClass(vm.usage?.cpuPercent)">
+              {{ clampPercent(vm.usage?.cpuPercent) }}<span>%</span>
+            </div>
+          </div>
+          <div class="stat-grid">
+            <div class="stat-chip">
+              <span>Temp Peak</span>
+              <strong [ngClass]="getTempClass(getPeakTemperature(vm.temperatures))">{{ getPeakTemperature(vm.temperatures) }}&deg;C</strong>
+            </div>
+            <div class="stat-chip">
+              <span>Clock</span>
+              <strong>{{ vm.info?.cpu?.mhz || 0 }} MHz</strong>
+            </div>
+            <div class="stat-chip">
+              <span>Cores P/L</span>
+              <strong>{{ vm.info?.cpu?.physicalCores || 0 }} / {{ vm.info?.cpu?.logicalCores || 0 }}</strong>
+            </div>
+            <div class="stat-chip">
+              <span>Platform</span>
+              <strong>{{ vm.info?.platform || '-' }}</strong>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <!-- Thermal Card -->
+      <article class="glass-card thermal-card">
+        <div class="card-top">
+          <div>
+            <p class="eyebrow">Thermal Sensors</p>
+            <h2 class="card-title">Live Temperature Map</h2>
+          </div>
+          <span class="material-symbols-outlined icon-accent">thermostat</span>
+        </div>
+        <div class="sensor-list" *ngIf="vm.temperatures.length > 0; else noSensors">
+          <div *ngFor="let s of getTopTemperatures(vm.temperatures); trackBy: trackBySensor" class="sensor-row">
+            <span class="sensor-name">{{ s.sensor }}</span>
+            <strong class="sensor-temp" [ngClass]="getTempClass(s.temperatureC)">{{ s.temperatureC }}&deg;C</strong>
+          </div>
+        </div>
+        <ng-template #noSensors>
+          <p class="empty-hint">No readable temperature sensors available on this machine.</p>
+        </ng-template>
+      </article>
+
+      <!-- Quick Stats Row -->
+      <div class="quick-stats">
+        <!-- RAM -->
+        <div class="qs-card">
+          <p class="qs-label">Memory RAM</p>
+          <div class="qs-values">
+            <span class="qs-main">{{ toGiB(vm.usage?.memoryUsedBytes) }}<em>/{{ toGiB(vm.info?.memory?.totalBytes) }} GB</em></span>
+            <span class="qs-pct" [ngClass]="getMemClass(vm.usage?.memoryUsedPercent)">{{ clampPercent(vm.usage?.memoryUsedPercent) }}%</span>
+          </div>
+          <div class="mini-bar">
+            <div class="mini-bar-fill primary" [style.width.%]="clampPercent(vm.usage?.memoryUsedPercent)"></div>
+          </div>
+        </div>
+        <!-- Primary Disk -->
+        <div class="qs-card" *ngIf="getPrimaryDisk(vm.usage?.disk) as disk">
+          <p class="qs-label">Primary NVMe</p>
+          <div class="qs-values">
+            <span class="qs-main">{{ formatBytes(disk.usedBytes) }}<em>/{{ formatBytes(disk.totalBytes) }}</em></span>
+            <span class="qs-pct tertiary">{{ clampPercent(disk.usedPercent) }}%</span>
+          </div>
+          <div class="mini-bar">
+            <div class="mini-bar-fill tertiary" [style.width.%]="clampPercent(disk.usedPercent)"></div>
+          </div>
+        </div>
+        <!-- Network -->
+        <div class="qs-card">
+          <p class="qs-label">Network I/O</p>
+          <div class="net-io">
+            <p>
+              <span class="material-symbols-outlined net-arrow up">arrow_upward</span>
+              <strong>{{ formatNetSpeed(vm.usage?.networkBytesSent) }}</strong>
+            </p>
+            <p>
+              <span class="material-symbols-outlined net-arrow down">arrow_downward</span>
+              <strong>{{ formatNetSpeed(vm.usage?.networkBytesRecv) }}</strong>
+            </p>
+          </div>
+        </div>
+        <!-- Hostname -->
+        <div class="qs-card">
+          <p class="qs-label">System Info</p>
+          <div class="sys-info-list">
+            <p><span>Host</span><strong>{{ vm.info?.hostname || '-' }}</strong></p>
+            <p><span>OS</span><strong>{{ vm.info?.os || vm.info?.platform || '-' }}</strong></p>
+            <p><span>Last Sync</span><strong>{{ vm.lastUpdated ? (vm.lastUpdated | date: 'mediumTime') : '-' }}</strong></p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Alert Thresholds -->
+      <article class="glass-card alerts-card">
+        <div class="card-top">
+          <div>
+            <p class="eyebrow">Alert Thresholds</p>
+            <h2 class="card-title">Active warning levels</h2>
+          </div>
+          <span class="material-symbols-outlined icon-warn">warning</span>
+        </div>
+        <div class="thresholds">
+          <div class="threshold-row" [ngClass]="getTempClass(getPeakTemperature(vm.temperatures))">
+            <div>
+              <h5>CRITICAL_TEMP</h5>
+              <p>Processor thermal guard</p>
+            </div>
+            <strong>{{ getPeakTemperature(vm.temperatures) }}&deg;C / 90&deg;C</strong>
+          </div>
+          <div class="threshold-row" [ngClass]="getCpuClass(vm.usage?.cpuPercent)">
+            <div>
+              <h5>HIGH_LOAD</h5>
+              <p>CPU utilization warning</p>
+            </div>
+            <strong>{{ clampPercent(vm.usage?.cpuPercent) }}% / 85%</strong>
+          </div>
+          <div class="threshold-row" [ngClass]="getMemClass(vm.usage?.memoryUsedPercent)">
+            <div>
+              <h5>MEM_SATURATION</h5>
+              <p>RAM exhaustion check</p>
+            </div>
+            <strong>{{ clampPercent(vm.usage?.memoryUsedPercent) }}% / 85%</strong>
+          </div>
+        </div>
+      </article>
+
+    </div>
+  </div>
+</ng-container>

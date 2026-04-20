@@ -1,0 +1,27 @@
+@import './styles/variables';
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  width: 100%;
+  min-height: 100%;
+  font-family: 'Manrope', 'Segoe UI', sans-serif;
+  color: #ffffff;
+  background:
+    radial-gradient(circle at 85% 12%, rgba(0, 210, 255, 0.13), transparent 34%),
+    radial-gradient(circle at 18% 88%, rgba(188, 255, 95, 0.08), transparent 40%),
+    #0e0e0e;
+}
+
+body {
+  overflow-x: hidden;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}

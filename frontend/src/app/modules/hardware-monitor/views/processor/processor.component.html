@@ -1,0 +1,130 @@
+<ng-container *ngIf="vm$ | async as vm">
+  <div class="page-canvas">
+
+    <!-- Page Header -->
+    <div class="page-header">
+      <div>
+        <h1 class="section-eyebrow">Central_Processing_Unit</h1>
+        <p class="page-sub">Intelligent core utilization telemetry</p>
+      </div>
+      <div class="uptime-box">
+        <span class="uptime-label">UPTIME</span>
+        <span class="uptime-value">{{ formatUptime(vm.info?.uptimeSeconds) }}</span>
+      </div>
+    </div>
+
+    <div class="bento-grid">
+
+      <!-- Main CPU Panel -->
+      <div class="glass-panel cpu-panel">
+        <div class="panel-bg-icon">
+          <span class="material-symbols-outlined">memory</span>
+        </div>
+        <div class="panel-body">
+          <div class="freq-header">
+            <div>
+              <h2 class="panel-title">{{ vm.info?.cpu?.modelName || 'CPU' }}</h2>
+              <div class="live-chip">
+                <span class="heartbeat-dot"></span>
+                <span>Real-time scaling active</span>
+              </div>
+            </div>
+            <div class="text-right">
+              <span class="freq-value">{{ vm.info?.cpu?.mhz || 0 }}</span>
+              <span class="freq-unit">MHz peak speed</span>
+            </div>
+          </div>
+
+          <!-- Load bars chart -->
+          <div class="load-chart">
+            <div *ngFor="let load of getCoreLoads(vm.info?.cpu?.logicalCores, vm.usage?.cpuPercent); index as i" class="load-bar" [ngClass]="getCoreClass(load)" [style.height.%]="load" [attr.title]="'C' + i + ': ' + load + '%'">
+            </div>
+          </div>
+
+          <!-- Info chips row -->
+          <div class="info-chips">
+            <div class="info-chip">
+              <span>Total Load</span>
+              <strong>{{ clampPercent(vm.usage?.cpuPercent) }}%</strong>
+            </div>
+            <div class="info-chip">
+              <span>Physical Cores</span>
+              <strong>{{ vm.info?.cpu?.physicalCores || 0 }}</strong>
+            </div>
+            <div class="info-chip">
+              <span>Logical Cores</span>
+              <strong>{{ vm.info?.cpu?.logicalCores || 0 }}</strong>
+            </div>
+            <div class="info-chip">
+              <span>Platform</span>
+              <strong>{{ vm.info?.platform || '-' }}</strong>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Per-Core Heatmap -->
+      <div class="core-panel">
+        <div class="sub-card">
+          <h3 class="sub-title">Per-Core Workload</h3>
+          <div class="core-grid">
+            <div
+              *ngFor="let load of getCoreLoads(vm.info?.cpu?.logicalCores, vm.usage?.cpuPercent); index as i"
+              class="core-tile"
+              [ngClass]="getCoreClass(load)"
+            >
+              <span class="core-label">C{{ i }}</span>
+              <strong class="core-value">{{ load }}%</strong>
+            </div>
+          </div>
+        </div>
+
+        <!-- Thermal Status -->
+        <div class="sub-card thermal-sub">
+          <div class="thermal-header">
+            <span class="sub-title">Thermal_Status</span>
+            <span class="thermal-temp" [ngClass]="getTempClass(getPeakTemperature(vm.temperatures))">
+              {{ getPeakTemperature(vm.temperatures) }}&deg;C
+            </span>
+          </div>
+          <div class="thermal-bar-wrap">
+            <div class="thermal-bar">
+              <div class="thermal-fill" [style.width.%]="getPeakTemperature(vm.temperatures)"></div>
+            </div>
+          </div>
+          <p class="thermal-hint">
+            <span *ngIf="getPeakTemperature(vm.temperatures) < 75; else hotHint">
+              Optimal range
+            </span>
+            <ng-template #hotHint>
+              <span [ngClass]="getTempClass(getPeakTemperature(vm.temperatures))">
+                {{ getPeakTemperature(vm.temperatures) >= 90 ? 'CRITICAL — throttling possible' : 'Elevated — monitor closely' }}
+              </span>
+            </ng-template>
+          </p>
+        </div>
+      </div>
+
+      <!-- Sensor List -->
+      <div class="glass-panel sensors-panel" *ngIf="vm.temperatures.length > 0">
+        <h3 class="sub-title">Live Temperature Sensors</h3>
+        <div class="sensor-rows">
+          <div *ngFor="let s of getTopSensors(vm.temperatures); trackBy: trackBySensor" class="sensor-row">
+            <span class="sensor-name">{{ s.sensor }}</span>
+            <div class="sensor-bar-wrap">
+              <div class="sensor-bar">
+                <div class="sensor-bar-fill" [ngClass]="getTempClass(s.temperatureC)" [style.width.%]="(s.temperatureC / 100) * 100"></div>
+              </div>
+            </div>
+            <strong class="sensor-temp" [ngClass]="getTempClass(s.temperatureC)">{{ s.temperatureC }}&deg;C</strong>
+          </div>
+        </div>
+      </div>
+      <div class="glass-panel sensors-panel no-sensors" *ngIf="vm.temperatures.length === 0">
+        <span class="material-symbols-outlined">thermostat_auto</span>
+        <p>No readable temperature sensors available on this machine.</p>
+      </div>
+
+    </div>
+  </div>
+</ng-container>

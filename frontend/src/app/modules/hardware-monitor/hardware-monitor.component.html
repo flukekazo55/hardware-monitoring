@@ -1,0 +1,62 @@
+﻿<ng-container *ngIf="vm$ | async as vm">
+  <div class="kinetic-shell">
+
+    <!-- Fixed Sidebar -->
+    <aside class="sidebar">
+      <div class="sidebar-header">
+        <span class="brand-text">{{ vm.info?.hostname || 'Windows Device' }}</span>
+        <div class="node-chip">
+          <div class="node-icon-wrap">
+            <span class="material-symbols-outlined">memory</span>
+          </div>
+          <div>
+            <p class="node-name">{{ vm.info?.hostname || 'Windows Device' }}</p>
+            <small>v2.4.0-stable</small>
+          </div>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav">
+        <a routerLink="dashboard" routerLinkActive="nav-active">
+          <span class="material-symbols-outlined">dashboard</span>
+          <span>Dashboard</span>
+        </a>
+        <a routerLink="processor" routerLinkActive="nav-active">
+          <span class="material-symbols-outlined">memory</span>
+          <span>Processor</span>
+        </a>
+        <a routerLink="memory" routerLinkActive="nav-active">
+          <span class="material-symbols-outlined">speed</span>
+          <span>Memory</span>
+        </a>
+      </nav>
+
+      <div class="sidebar-footer">
+        <p>End of Telemetry Tree</p>
+      </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <div class="main-area">
+      <header class="top-header">
+        <div class="header-left">
+          <span class="header-brand">{{ vm.info?.hostname || 'Windows Device' }}</span>
+          <div class="live-badge">
+            <span class="live-dot"></span>
+            Live Telemetry
+          </div>
+        </div>
+        <div class="header-right">
+          <span class="material-symbols-outlined icon-btn">rss_feed</span>
+          <div class="connection-badge" [class.online]="vm.connected">
+            <span class="badge-dot"></span>
+            {{ vm.connected ? 'CONNECTED' : 'DISCONNECTED' }}
+          </div>
+        </div>
+      </header>
+
+      <router-outlet></router-outlet>
+    </div>
+
+  </div>
+</ng-container>

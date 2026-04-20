@@ -1,0 +1,147 @@
+<ng-container *ngIf="vm$ | async as vm">
+  <div class="page-canvas">
+
+    <!-- Page Header -->
+    <div class="page-header">
+      <div>
+        <h1 class="page-title">Memory &amp; Storage</h1>
+        <p class="page-sub">Real-time telemetry of physical resources and logical volumes.</p>
+      </div>
+    </div>
+
+    <!-- Memory Bento Grid -->
+    <div class="bento-grid">
+
+      <!-- Main Memory Glass Card -->
+      <div class="glass-card mem-main">
+        <div class="card-bg-icon">
+          <span class="material-symbols-outlined">memory</span>
+        </div>
+        <div class="card-inner">
+          <span class="eyebrow">DDR Physical Memory Pool</span>
+          <h2 class="card-title">System RAM</h2>
+
+          <div class="mem-amount">
+            <span class="mem-used">{{ toGiB(vm.usage?.memoryUsedBytes) }}</span>
+            <span class="mem-unit">GB</span>
+            <span class="mem-sep">/</span>
+            <span class="mem-total">{{ toGiB(vm.info?.memory?.totalBytes) }} GB</span>
+          </div>
+          <p class="mem-pct-label">{{ clampPercent(vm.usage?.memoryUsedPercent) }}% Capacity Utilized</p>
+
+          <div class="mem-bars">
+            <div>
+              <div class="bar-label">
+                <span class="primary-text">Active Memory</span>
+                <span>{{ toGiB(vm.usage?.memoryUsedBytes) }} GB</span>
+              </div>
+              <div class="h-bar"><div class="h-bar-fill primary" [style.width.%]="clampPercent(vm.usage?.memoryUsedPercent)"></div></div>
+            </div>
+            <div>
+              <div class="bar-label">
+                <span class="dim-text">Free Memory</span>
+                <span>{{ toGiB((vm.info?.memory?.totalBytes ?? 0) - (vm.usage?.memoryUsedBytes ?? 0)) }} GB</span>
+              </div>
+              <div class="h-bar"><div class="h-bar-fill dim" [style.width.%]="100 - clampPercent(vm.usage?.memoryUsedPercent)"></div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Swap / Virtual Memory -->
+      <div class="side-cards">
+        <!-- Network I/O card -->
+        <div class="side-card glass-card">
+          <span class="eyebrow">Network I/O</span>
+          <div class="net-row">
+            <span class="material-symbols-outlined net-up">arrow_upward</span>
+            <div>
+              <p class="net-label">Sent</p>
+              <p class="net-value">{{ formatNetSpeed(vm.usage?.networkBytesSent) }}</p>
+            </div>
+          </div>
+          <div class="net-row">
+            <span class="material-symbols-outlined net-down">arrow_downward</span>
+            <div>
+              <p class="net-label">Received</p>
+              <p class="net-value">{{ formatNetSpeed(vm.usage?.networkBytesRecv) }}</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Memory status card -->
+        <div class="side-card glass-card status-card">
+          <div class="ecc-inner">
+            <span class="material-symbols-outlined ecc-icon" style="font-variation-settings:'FILL' 1">verified</span>
+            <div>
+              <p class="ecc-title">Memory Status</p>
+              <p class="ecc-hint">Monitoring memory integrity across all channels.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Storage Fleet Section -->
+      <div class="storage-section">
+        <div class="storage-header">
+          <div class="fleet-title-row">
+            <h2 class="fleet-title">Storage Fleet</h2>
+            <span class="fleet-badge" *ngIf="vm.usage?.disk?.length">{{ vm.usage?.disk?.length }} ACTIVE NODE{{ (vm.usage?.disk?.length ?? 0) > 1 ? 'S' : '' }}</span>
+          </div>
+        </div>
+
+        <!-- No disks state -->
+        <div class="no-disks" *ngIf="!vm.usage?.disk?.length">
+          <span class="material-symbols-outlined">hard_drive</span>
+          <p>No storage volumes reported.</p>
+        </div>
+
+        <!-- Disk Items -->
+        <div class="disk-list">
+          <div
+            *ngFor="let disk of vm.usage?.disk; trackBy: trackByMount"
+            class="disk-item glass-card"
+            [ngClass]="getDiskStatusClass(disk)"
+          >
+            <div class="disk-icon-wrap" [class.error]="getDiskStatusClass(disk) === 'critical'">
+              <span class="material-symbols-outlined" style="font-variation-settings:'FILL' 1">{{ getDiskIcon(disk) }}</span>
+            </div>
+
+            <div class="disk-meta">
+              <h3 class="disk-mount">{{ disk.mountPoint }}</h3>
+              <p class="disk-hint disk-{{ getDiskStatusClass(disk) }}">
+                {{ getDiskStatusClass(disk) === 'critical' ? 'High utilization — consider cleanup' : getDiskStatusClass(disk) === 'warning' ? 'Moderate utilization' : 'Normal' }}
+              </p>
+            </div>
+
+            <div class="disk-bar-section">
+              <div class="disk-bar-label">
+                <span>Utilization</span>
+                <span>{{ formatBytes(disk.usedBytes) }} / {{ formatBytes(disk.totalBytes) }}</span>
+              </div>
+              <div class="disk-bar">
+                <div class="disk-bar-fill disk-fill-{{ getDiskStatusClass(disk) }}" [style.width.%]="clampPercent(disk.usedPercent)"></div>
+              </div>
+            </div>
+
+            <div class="disk-stats">
+              <div class="disk-stat">
+                <p>Utilization</p>
+                <strong [class]="'disk-' + getDiskStatusClass(disk)">{{ clampPercent(disk.usedPercent) }}%</strong>
+              </div>
+              <div class="disk-stat">
+                <p>Used</p>
+                <strong>{{ formatBytes(disk.usedBytes) }}</strong>
+              </div>
+              <div class="disk-stat">
+                <p>Total</p>
+                <strong>{{ formatBytes(disk.totalBytes) }}</strong>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</ng-container>
